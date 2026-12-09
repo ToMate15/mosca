@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Mosca</title>
+<meta name="claude:search" content="Juego de cartas La Mosca para jugar online entre amigos, cada uno desde su celular, con planilla de puntos compartida en vivo. Mesa de paño verde con cartas de cuatro colores, triunfo, bazas y anotador tipo tablero LED. También sirve como anotador para partidas presenciales.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bar de amigos, mesa de truco a la noche, sin vueltas.
+   IDEA: la mesa de paño y el tablero LED del bar, compartidos en cada celu.
+   PICTURE: la mesa misma — triunfo, cartas en juego y tu mano.
+   COLOUR and TYPE: paño verde, oro #f0c05a, verde vivo #3fd581; Archivo + DotGothic16 para los números.
+   LAYOUT: una columna de celular; mesa arriba, mano abajo, planilla en su pestaña. */
+:root{color-scheme:dark;--felt:#1d5233;--felt2:#0c2418;--gold:#f0c05a;--green:#3fd581;--ink:#e9ede9;--mute:#9aa5a0;--panel:#10161a;--line:rgba(255,255,255,.1);--red:#ff5a47}
+:root[data-theme=light]{--panel:#12181c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(ellipse 130% 90% at 50% 30%,var(--felt),var(--felt2) 70%,#061309);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:10px 12px 40px}
+claude-header,.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h1{margin:0;font-weight:800;font-size:34px;line-height:1;color:var(--gold);letter-spacing:-.01em;margin-right:auto}
+.tabs{display:flex;gap:4px;background:rgba(0,0,0,.3);border-radius:12px;padding:4px}
+.tabs a{color:var(--mute);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:9px;min-height:40px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--green);color:#06210f}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:12px;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.go{background:linear-gradient(180deg,#1e8f5a,#14603d);border-color:#2aa56b;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.gold{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+.warn{border-color:var(--red);color:#ffb3aa}
+.small{min-height:36px;padding:4px 12px;font-size:14px}
+.note{font-size:13px;color:var(--mute);margin:8px 2px}
+.banner{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:15px}
+.banner b{color:var(--gold)}
+/* mesa */
+.info{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+.info .lbl{font-size:13px;color:var(--mute);display:block}
+.info .big{font:22px DotGothic16,monospace;color:var(--gold)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.pl{background:rgba(6,9,12,.55);border:1px solid var(--line);border-radius:12px;padding:8px 10px;position:relative}
+.pl.turn{border-color:var(--green);box-shadow:0 0 0 2px rgba(63,213,129,.35)}
+.pl.out{opacity:.45}
+.pl .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18px}
+.pl .sub{font-size:13px;color:var(--mute)}
+.pl .d{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1d00;font-size:12px;font-weight:800;display:grid;place-items:center}
+.pl .me{color:var(--green)}
+.felt{margin:12px 0;min-height:150px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:14px}
+.felt figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.felt figcaption{font-size:13px;color:var(--mute);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.felt figure.win figcaption{color:var(--gold);font-weight:700}
+.felt .empty{color:var(--mute);font-size:15px;text-align:center}
+.faded{opacity:.55}
+.msg{text-align:center;font-size:18px;font-weight:600;margin:6px 0 10px;min-height:27px}
+.msg.mine{color:var(--green)}
+.card{width:52px;height:74px;border-radius:7px;color:#fff;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);flex:none;user-select:none;position:relative;transition:transform .15s}
+.card .r{font-size:22px}.card .s{font-size:20px;margin-top:2px}
+.card.s-s{background:#23272c}.card.s-h{background:#c2402f}.card.s-d{background:#2f6fb3}.card.s-c{background:#1e8f5a}
+.card.trump::after{content:"";position:absolute;inset:-5px;border-radius:10px;border:2px solid var(--gold)}
+.hand{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0 12px;padding-top:12px}
+.hand .card{width:60px;height:86px}
+.hand .card .r{font-size:26px}.hand .card .s{font-size:22px}
+.hand button.card{padding:0;min-height:0;cursor:pointer}
+.hand .card.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--red),0 3px 10px rgba(0,0,0,.45)}
+.hand .card.ok{box-shadow:0 0 16px rgba(63,213,129,.6),0 3px 10px rgba(0,0,0,.45)}
+.hand .card.pick{transform:translateY(-14px);box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(240,192,90,.6)}
+.hand .card.off{filter:brightness(.42) saturate(.6);cursor:not-allowed}
+.hand .card.dim{filter:brightness(.75)}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.acts button{flex:1 1 140px;max-width:260px}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.seat{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(6,9,12,.45);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.seat .who{font-size:13px;color:var(--mute)}
+details{margin-top:18px;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+.log{margin:8px 0 0;padding-left:18px;font-size:14px;color:#cfd6d2}
+h2{font-size:20px;margin:22px 0 6px}
+/* planilla LED */
+.board{background:linear-gradient(180deg,#12161b,#0e1115);border-top:3px solid var(--green);border-radius:12px;overflow-x:auto;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.board table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:320px}
+.board th,.board td{text-align:center;border-bottom:1px solid rgba(255,255,255,.06);padding:0}
+.board thead th{font-weight:700;font-size:15px;padding:10px 2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board th.n,.board td.n{width:34px;color:#545e59;font:14px DotGothic16,monospace}
+.board td.n.bad{color:var(--red)}
+.board tr.start td{font:20px DotGothic16,monospace;color:var(--gold);height:40px}
+.board td button{width:100%;min-height:44px;border:0;border-radius:0;background:transparent;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:20px DotGothic16,monospace;color:var(--gold);line-height:1.05}
+.board td button small{font:11px Archivo,sans-serif;color:var(--mute)}
+.board td button.z{color:#ff9d6c}
+.board td button:hover{background:rgba(255,255,255,.05)}
+.board td button.next{color:rgba(255,255,255,.18)}
+.board tfoot td{padding:8px 2px;font-weight:700;color:var(--gold);font-size:14px}
+.rank{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.rank span{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px}
+.rank span b{font-family:DotGothic16,monospace;color:var(--gold);margin-left:6px;font-weight:400}
+.rank span.lead{border-color:var(--gold)}
+dialog{background:#131a1e;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(420px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 4px;font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.grid2 button{text-align:left}
+.grid2 small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);margin-top:4px;min-height:44px}
+.row{display:flex;gap:8px;align-items:center}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button[aria-pressed=true]{border-color:var(--green);background:rgba(63,213,129,.15)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:420px){.card{width:44px;height:64px}.card .r{font-size:19px}.hand .card{width:54px;height:78px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+  <claude-header class="hdr">
+    <h1>La Mosca</h1>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#mesa" id="t-mesa">Mesa</a>
+      <a href="#planilla" id="t-planilla">Planilla</a>
+    </nav>
+  </claude-header>
+  <div id="conn" class="note">Conectando…</div>
+
+  <section id="v-mesa">
+    <div id="mesa"></div>
+    <h2>¿Quién sos?</h2>
+    <p class="note">Elegí tu lugar para jugar desde este celu. Si no te sentás, mirás la mesa.</p>
+    <div id="seats" class="seats"></div>
+    <details><summary>Lo que pasó</summary><ol id="log" class="log"></ol></details>
+    <details><summary>Reglas de la casa</summary>
+      <ul class="log">
+        <li>Mazo de 52, de mayor a menor: A, 3, K, Q, J, 10 … 2.</li>
+        <li>Se reparten 5. La última carta del que da marca el triunfo, y se la queda.</li>
+        <li>Desde la derecha del que da, cada uno dice si juega o no. El que juega cambia hasta 3 (el que da, hasta 4 y nunca el triunfo).</li>
+        <li>Siempre juegan al menos 2: si los demás pasaron, los últimos están obligados a jugar.</li>
+        <li>Siempre que puedas, estás obligado a matar. Primero manda el palo: si tenés del palo, tirás palo; si alguna de esas gana la baza, tenés que tirar una que gane; si ninguna gana, tirás la que quieras del palo.</li><li>Si no tenés del palo y tenés un triunfo que gana la baza en ese momento, tenés que tirar un triunfo que gane.</li><li>Solo si no tenés del palo y tus triunfos no le ganan al triunfo que ya está en la mesa, te podés agachar: tirás una carta quemada (ni palo ni triunfo), que no cuenta, y te guardás el triunfo para otra baza.</li><li>Si no tenés del palo ni triunfo, tirás cualquiera.</li><li>Solo el que armó la mesa puede anular una mano.</li>
+        <li>Cada baza resta 1. Jugar y no hacer ninguna suma el castigo. No jugar suma 1. Nadie baja de 0.</li>
+        <li>Gana el primero en llegar a 0; si no, el más bajo después de 15 rondas (desempata quien hizo más bazas en la última).</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="v-planilla" hidden>
+    <div id="winner"></div>
+    <div id="rank" class="rank"></div>
+    <div class="board"><table><thead><tr id="bh"></tr></thead><tbody id="bb"></tbody></table></div>
+    <div class="acts" style="margin-top:12px">
+      <button id="b-ajustes" type="button">Jugadores y castigo</button>
+      <button id="b-nueva" type="button" class="warn">Nueva partida</button>
+    </div>
+    <p class="note">Tocá una celda para anotar la mano. Lo que carga uno lo ven todos al instante. Las manos jugadas en la Mesa se anotan solas.</p>
+    <div id="import"></div>
+  </section>
+</main>
+
+<dialog id="dlg-pick">
+  <h3 id="pk-t"></h3>
+  <p class="note" id="pk-s"></p>
+  <div class="grid2" id="pk-o"></div>
+  <div class="acts"><button type="button" data-pk="">Borrar</button><button type="button" id="pk-x">Cerrar</button></div>
+</dialog>
+
+<dialog id="dlg-aj">
+  <h3>Jugadores y castigo</h3>
+  <div id="aj-names"></div>
+  <div class="row" style="margin-top:8px"><button type="button" id="aj-add" class="small">+ Jugador</button><button type="button" id="aj-rm" class="small">− Jugador</button></div>
+  <label>Castigo por jugar y no hacer bazas</label>
+  <div class="seg" id="aj-cast"><button type="button" data-c="5">+5 clásico</button><button type="button" data-c="3">+3 suave</button></div>
+  <div class="acts" style="margin-top:16px"><button type="button" id="aj-x">Cancelar</button><button type="button" id="aj-ok" class="go">Guardar</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script>
+{
+const RANKS=['A','3','K','Q','J','10','9','8','7','6','5','4','2'];
+const SUITS={s:'♠',h:'♥',d:'♦',c:'♣'};
+const SNAME={s:'Picas',h:'Corazones',d:'Diamantes',c:'Tréboles'};
+const DEF={players:['Ivo','Chapa','Turco','Herni','TT','Bubis'],castigo:5,rows:{},partida:1};
+const MAXR=15;
+const FB_CONFIG=window.MOSCA_FIREBASE||null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rkOf=c=>c.slice(0,-1), suOf=c=>c.slice(-1), pw=c=>RANKS.indexOf(rkOf(c));
+const okC=c=>typeof c==='string'&&RANKS.includes(c.slice(0,-1))&&SUITS[c.slice(-1)];
+const cardIn=c=>`<span class="r">${esc(rkOf(c))}</span><span class="s">${SUITS[suOf(c)]}</span>`;
+const cardLbl=c=>esc(rkOf(c)+' de '+SNAME[suOf(c)]);
+const cardH=(c,cls='')=>okC(c)?`<span class="card s-${suOf(c)} ${cls}" aria-label="${cardLbl(c)}">${cardIn(c)}</span>`:'';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
+
+let db=null,uid=null,local=false,isOwner=false;
+let tab=null,tabReady=false,tabExists=false;
+let mesa={seats:{}},mesaExists=false,mesaReady=false;
+let g=null,gReady=false,busy=false;
+let sel=new Set(),pick=null,confirmAnular=false,wasMyTurn=false;
+
+/* ---------- planilla ---------- */
+const T=()=>{const t=tab||{};return{players:Array.isArray(t.players)&&t.players.length?t.players.map(String).slice(0,6):DEF.players,castigo:t.castigo===3?3:5,rows:t.rows&&typeof t.rows==='object'?t.rows:{},partida:t.partida||1}};
+const delta=(v,cast)=>v==='n'?1:v==='0'?cast:/^[1-5]$/.test(v)?-Number(v):null;
+function calc(t){
+  const n=t.players.length;let maxR=0;
+  for(const k in t.rows){const r=+k;if(r>=1&&r<=MAXR&&Object.values(t.rows[k]||{}).some(v=>delta(String(v),5)!==null))maxR=Math.max(maxR,r)}
+  const tot=Array(n).fill(15),grid=[];
+  for(let r=1;r<=maxR;r++){const row=t.rows[r]||{};grid[r]=[];let sum=0,any=false;
+    for(let c=0;c<n;c++){const v=String(row[c]??'');const d=delta(v,t.castigo);if(d!==null){tot[c]=Math.max(0,tot[c]+d);if(/^[1-5]$/.test(v)){sum+=+v}any=true}grid[r][c]={v:d===null?'':v,d,t:tot[c]}}
+    grid[r].bad=any&&sum>5}
+  let win=null;const zeros=tot.map((x,i)=>x===0&&maxR>0?i:-1).filter(i=>i>=0);
+  if(zeros.length||maxR>=MAXR){const m=Math.min(...tot);let cand=zeros.length?zeros:tot.map((x,i)=>x===m?i:-1).filter(i=>i>=0);
+    if(cand.length>1){const lr=t.rows[maxR]||{};const b=i=>/^[1-5]$/.test(String(lr[i]))?+lr[i]:0;const mb=Math.max(...cand.map(b));cand=cand.filter(i=>b(i)===mb)}
+    win=cand.length===1?cand[0]:'tie'}
+  return{maxR,tot,grid,win};
+}
+function renderPlanilla(){
+  const t=T(),C=calc(t),n=t.players.length;
+  $('bh').innerHTML='<th class="n">#</th>'+t.players.map(p=>`<th>${esc(p)}</th>`).join('');
+  let h='<tr class="start"><td class="n">0</td>'+t.players.map(()=>'<td>15</td>').join('')+'</tr>';
+  for(let r=1;r<=MAXR;r++){const row=C.grid[r];
+    h+=`<tr><td class="n${row&&row.bad?' bad':''}" ${row&&row.bad?'title="Las bazas de esta mano suman más de 5"':''}>${r}</td>`;
+    for(let c=0;c<n;c++){const cell=row&&row[c];
+      if(cell&&cell.v){const lab=cell.v==='n'?'no jugó +1':cell.v==='0'?'mosca +'+t.castigo:'−'+cell.v;
+        h+=`<td><button type="button" data-r="${r}" data-c="${c}" class="${cell.t===0?'z':''}" aria-label="${esc(t.players[c])}, mano ${r}: ${cell.t}">${cell.t}<small>${lab}</small></button></td>`}
+      else h+=`<td><button type="button" data-r="${r}" data-c="${c}" class="${r<=C.maxR+1?'next':''}" aria-label="${esc(t.players[c])}, mano ${r}: anotar">${r<=C.maxR+1?'·':''}</button></td>`}
+    h+='</tr>'}
+  $('bb').innerHTML=h;
+  const ord=t.players.map((p,i)=>({p,i,t:C.tot[i]})).sort((a,b)=>a.t-b.t);
+  $('rank').innerHTML=C.maxR?ord.map((o,k)=>`<span class="${k===0?'lead':''}">${esc(o.p)}<b>${o.t}</b></span>`).join(''):'';
+  $('winner').innerHTML=C.win===null?'':C.win==='tie'?'<div class="banner"><b>¡Empataron!</b> Mismo puntaje y mismas bazas: piedra, papel o tijera.</div>':`<div class="banner">🏆 <b>¡${esc(t.players[C.win])} ganó!</b> ${C.maxR>=MAXR&&C.tot[C.win]>0?'Terminaron las 15 rondas.':'Llegó a 0.'}</div>`;
+  renderImport();
+}
+async function tabWrite(patch){
+  if(!local&&!tabReady){toast('Esperá que cargue la planilla');return false}
+  const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])){a[k]=merge(a[k]&&typeof a[k]==='object'?a[k]:{},b[k])}else a[k]=b[k]}return a};
+  if(local){tab=merge(clone(T()),patch);try{localStorage.setItem('la-mosca-v2',JSON.stringify(tab))}catch(e){}render();return true}
+  try{const ref=db.doc('mosca/tablero');if(!tabExists){await ref.set(merge(clone(T()),patch));tabExists=true}else await ref.update(patch);return true}
+  catch(e){toast(e&&e.code==='invalid_argument'?'No tenés permiso para anotar: pedile al dueño que te invite como editor':'No se pudo guardar, probá de nuevo');return false}
+}
+let pkR=0,pkC=0;
+$('bb').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;pkR=+b.dataset.r;pkC=+b.dataset.c;openPick()});
+function openPick(){
+  const t=T(),C=calc(t);const prev=pkR>1&&C.grid[pkR-1]?C.grid[pkR-1][pkC].t:(()=>{let x=15;for(let r=1;r<pkR;r++)if(C.grid[r])x=C.grid[r][pkC].t;return x})();
+  $('pk-t').textContent=`${t.players[pkC]} · mano ${pkR}`;
+  $('pk-s').textContent=`Venía con ${prev}.`;
+  const opts=[['n','No jugó','+1'],['0','Mosca','+'+t.castigo],['1','1 baza','−1'],['2','2 bazas','−2'],['3','3 bazas','−3'],['4','4 bazas','−4'],['5','5 bazas','−5']];
+  $('pk-o').innerHTML=opts.map(([v,a,b])=>`<button type="button" data-pk="${v}">${a}<small>${b} → ${Math.max(0,prev+delta(v,t.castigo))}</small></button>`).join('');
+  $('dlg-pick').showModal();
+}
+$('dlg-pick').addEventListener('click',async e=>{const b=e.target.closest('[data-pk]');if(!b)return;$('dlg-pick').close();await tabWrite({rows:{[pkR]:{[pkC]:b.dataset.pk}}})});
+$('pk-x').onclick=()=>$('dlg-pick').close();
+
+let ajNames=[],ajCast=5;
+function drawAj(){$('aj-names').innerHTML=ajNames.map((n,i)=>`<label for="aj${i}">Jugador ${i+1}</label><input type="text" id="aj${i}" data-i="${i}" maxlength="14" value="${esc(n)}">`).join('');
+  $('aj-cast').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===ajCast));$('aj-add').disabled=ajNames.length>=6;$('aj-rm').disabled=ajNames.length<=2}
+$('b-ajustes').onclick=()=>{const t=T();ajNames=t.players.slice();ajCast=t.castigo;drawAj();$('dlg-aj').showModal()};
+$('aj-names').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null)ajNames[i]=e.target.value});
+$('aj-add').onclick=()=>{ajNames.push('Jugador'+(ajNames.length+1));drawAj()};
+$('aj-rm').onclick=()=>{ajNames.pop();drawAj()};
+$('aj-cast').onclick=e=>{const b=e.target.closest('button');if(b){ajCast=+b.dataset.c;drawAj()}};
+$('aj-x').onclick=()=>$('dlg-aj').close();
+$('aj-ok').onclick=async()=>{const p=ajNames.map((n,i)=>n.trim().slice(0,14)||'Jugador'+(i+1));$('dlg-aj').close();await tabWrite({players:p,castigo:ajCast})};
+let nuevaArm=false;
+$('b-nueva').onclick=async()=>{if(!nuevaArm){nuevaArm=true;$('b-nueva').textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{nuevaArm=false;$('b-nueva').textContent='Nueva partida'},4000);return}
+  nuevaArm=false;$('b-nueva').textContent='Nueva partida';await nuevaPartida()};
+async function nuevaPartida(){
+  const t=T();if(local){tab={...t,rows:{},partida:t.partida+1};try{localStorage.setItem('la-mosca-v2',JSON.stringify(tab))}catch(e){}render();return}
+  if(!tabReady)return toast('Esperá que cargue la planilla');
+  try{await db.doc('mosca/tablero').set({...t,rows:{},partida:t.partida+1});tabExists=true;
+    if(g&&g.phase!=='lobby')await putG({...clone(g),phase:'lobby',result:null,log:addLog(g,'Nueva partida.')})}catch(e){toast('No se pudo empezar otra partida')}
+}
+/* planilla vieja de este celu */
+function oldLocal(){try{const d=JSON.parse(localStorage.getItem('la-mosca-6'));return d&&Object.keys(d).length?d:null}catch(e){return null}}
+function renderImport(){const d=oldLocal(),C=calc(T());$('import').innerHTML=d&&!C.maxR?'<div class="banner">Hay una planilla vieja guardada en este celu. <button type="button" id="imp" class="small">Pasarla acá</button></div>':''}
+$('import').addEventListener('click',async e=>{if(e.target.id!=='imp')return;const d=oldLocal(),t=T();const rows={};
+  for(let c=0;c<t.players.length;c++){let prev=15;for(let r=1;r<=16&&r<=MAXR;r++){const v=d[`${r}-${c}`];if(v==null||v==='')continue;const x=+v,df=x-prev;
+    const code=df===1?'n':df===t.castigo?'0':df<0&&df>=-5?String(-df):null;if(code){(rows[r]=rows[r]||{})[c]=code}prev=x}}
+  if(await tabWrite({rows}))toast('Planilla pasada')});
+
+/* ---------- mesa ---------- */
+const nameOf=seat=>T().players[seat]||('Jugador'+(seat+1));
+const mySeat=()=>{if(!uid)return -1;for(const k in mesa.seats)if(mesa.seats[k]===uid&&+k<T().players.length)return +k;return -1};
+const seatedList=()=>Object.keys(mesa.seats).filter(k=>mesa.seats[k]&&+k<T().players.length).map(Number).sort((a,b)=>a-b);
+const myPos=()=>g&&Array.isArray(g.P)?g.P.indexOf(mySeat()):-1;
+const addLog=(gg,m)=>[...(gg.log||[]),m].slice(-14);
+function shuffle(a){const r=new Uint32Array(a.length);crypto.getRandomValues(r);for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function legal(hand,trick,trump){if(!trick.length)return hand.slice();const lead=suOf(trick[0][1]);
+  const W=trick.find(p=>p[0]===winnerOf(trick,trump))[1];
+  const gana=c=>(suOf(c)===suOf(W)&&pw(c)<pw(W))||(suOf(c)===trump&&suOf(W)!==trump);
+  const f=hand.filter(c=>suOf(c)===lead);if(f.length){const w=f.filter(gana);return w.length?w:f}
+  const tr=hand.filter(c=>suOf(c)===trump&&gana(c));return tr.length?tr:hand.slice()}
+function winnerOf(trick,trump){const tr=trick.filter(p=>suOf(p[1])===trump);const pool=tr.length?tr:trick.filter(p=>suOf(p[1])===suOf(trick[0][1]));
+  return pool.reduce((w,p)=>pw(p[1])<pw(w[1])?p:w)[0]}
+const sortHand=h=>h.sort((a,b)=>'shdc'.indexOf(suOf(a))-'shdc'.indexOf(suOf(b))||pw(a)-pw(b));
+
+async function putG(ng){busy=true;render();try{await db.doc('mosca/juego').set(ng);g=ng}catch(e){toast(e&&e.code==='invalid_argument'?'No tenés permiso para jugar: pedile al dueño que te invite como editor':'No se pudo mandar la jugada, probá de nuevo')}busy=false;render()}
+
+async function repartir(){
+  const P=seatedList();if(P.length<2)return toast('Hacen falta al menos 2 sentados');
+  const C=calc(T());if(C.win!==null)return toast('La partida terminó: empiecen otra');
+  const ds=g&&P.includes(g.nextDealerSeat)?g.nextDealerSeat:(g&&g.nextDealerSeat!=null?P.find(s=>s>g.nextDealerSeat)??P[0]:P[P.length-1]);
+  const dealer=P.indexOf(ds),n=P.length;
+  const deck=shuffle(Object.keys(SUITS).flatMap(s=>RANKS.map(r=>r+s)));
+  const hands=P.map(()=>[]);for(let i=0;i<5;i++)for(let k=1;k<=n;k++)hands[(dealer+k)%n].push(deck.pop());
+  const trump=hands[dealer][4];hands.forEach(sortHand);
+  const ronda=C.maxR+1;
+  await putG({phase:'declarar',P,dealer,deck,hands,trump,st:P.map(()=>'?'),turn:(dealer+1)%n,trick:[],bazas:P.map(()=>0),nT:0,last:null,result:null,ronda,nextDealerSeat:ds,partida:T().partida,
+    log:addLog(g||{},`Ronda ${ronda}: reparte ${nameOf(ds)}. Triunfo ${SNAME[suOf(trump)].toLowerCase()} (${rkOf(trump)}${SUITS[suOf(trump)]}).`)});
+}
+const forced=gg=>{if(gg.phase!=='declarar')return false;const j=gg.st.filter(s=>s==='j').length;const rest=gg.st.filter((s,i)=>s==='?'&&i!==gg.turn).length;return j+rest<2};
+async function declarar(juega){
+  const gg=clone(g),pos=myPos();if(gg.phase!=='declarar'||gg.turn!==pos)return;
+  const nm=nameOf(gg.P[pos]);
+  if(!juega){if(forced(gg))return;gg.st[pos]='p';gg.log=addLog(gg,`${nm} no juega.`)}
+  else{gg.st[pos]='j';const out=[...sel].filter(c=>gg.hands[pos].includes(c)&&!(pos===gg.dealer&&c===gg.trump));
+    const max=Math.min(pos===gg.dealer?4:3,gg.deck.length);if(out.length>max)return toast(`Podés cambiar hasta ${max}`);
+    gg.hands[pos]=gg.hands[pos].filter(c=>!out.includes(c));for(let i=0;i<out.length;i++)gg.hands[pos].push(gg.deck.pop());sortHand(gg.hands[pos]);
+    gg.log=addLog(gg,`${nm} juega${out.length?` y cambia ${out.length}`:' servido'}.`)}
+  sel.clear();
+  if(pos!==gg.dealer){gg.turn=(pos+1)%gg.P.length}
+  else{const act=gg.st.map((s,i)=>s==='j'?i:-1).filter(i=>i>=0);
+    if(act.length===1){gg.bazas[act[0]]=5;gg.log=addLog(gg,`${nameOf(gg.P[act[0]])} juega solo y se lleva las 5.`);return finMano(gg)}
+    gg.phase='jugar';gg.nT=0;gg.trick=[];gg.turn=act.find(i=>i>gg.dealer)??act[0]}
+  await putG(gg);
+}
+async function jugar(c){
+  const gg=clone(g),pos=myPos();if(gg.phase!=='jugar'||gg.turn!==pos)return;
+  if(!legal(gg.hands[pos],gg.trick,suOf(gg.trump)).includes(c))return;
+  gg.hands[pos]=gg.hands[pos].filter(x=>x!==c);gg.trick.push([pos,c]);pick=null;
+  const act=gg.st.map((s,i)=>s==='j'?i:-1).filter(i=>i>=0);
+  if(gg.trick.length===act.length){const w=winnerOf(gg.trick,suOf(gg.trump));gg.bazas[w]++;gg.nT++;gg.last={trick:gg.trick,w};gg.trick=[];
+    gg.log=addLog(gg,`Baza ${gg.nT} para ${nameOf(gg.P[w])}.`);if(gg.nT>=5)return finMano(gg);gg.turn=w}
+  else{let k=pos;do{k=(k+1)%gg.P.length}while(gg.st[k]!=='j');gg.turn=k}
+  await putG(gg);
+}
+async function finMano(gg){
+  const cells={},t=T();gg.P.forEach((seat,i)=>{cells[seat]=gg.st[i]==='j'?String(gg.bazas[i]):'n'});
+  gg.result={st:gg.st,bazas:gg.bazas,P:gg.P};gg.phase='lobby';gg.nextDealerSeat=gg.P[(gg.dealer+1)%gg.P.length];
+  const r=Math.min(calc(t).maxR+1,MAXR);
+  await putG(gg);
+  if(t.partida===gg.partida||local)await tabWrite({rows:{[r]:cells}});
+}
+async function anular(){if(!isOwner)return;if(!confirmAnular){confirmAnular=true;render();setTimeout(()=>{confirmAnular=false;render()},4000);return}
+  confirmAnular=false;const gg=clone(g);gg.phase='lobby';gg.result=null;gg.log=addLog(gg,'Se anuló la mano.');await putG(gg)}
+async function sentarse(seat){
+  if(!uid)return toast(FB_CONFIG?'Este navegador no deja guardar tu lugar':'Entrá con tu cuenta de Claude para sentarte');
+  const patch={};for(const k in mesa.seats)if(mesa.seats[k]===uid)patch[k]='';if(seat!=null)patch[seat]=uid;
+  try{const ref=db.doc('mosca/mesa');if(!mesaExists){await ref.set({seats:{...mesa.seats,...patch},owner:uid});mesaExists=true}else await ref.update({seats:patch})}
+  catch(e){toast('No se pudo: pedile al dueño que te invite como editor')}
+}
+
+function renderMesa(){
+  const box=$('mesa');
+  if(local){box.innerHTML=FB_CONFIG?'<div class="banner">No se pudo conectar con Firebase. Revisá config.js y las reglas de Firestore.</div>':'<div class="banner">La mesa online necesita que entres con tu cuenta de Claude. La planilla igual funciona en este celu.</div>';$('seats').innerHTML='';return}
+  if(!gReady||!mesaReady){box.innerHTML='<div class="felt"><p class="empty">Cargando la mesa…</p></div>';return}
+  const t=T(),C=calc(t),me=mySeat(),pos=myPos(),sl=seatedList();
+  const live=g&&g.phase!=='lobby'&&Array.isArray(g.P);
+  let h='';
+  if(live){
+    const n=g.P.length,trump=suOf(g.trump),act=g.st.filter(s=>s==='j').length;
+    h+=`<div class="info"><div>${cardH(g.trump,'trump')}</div><div><span class="lbl">Triunfo</span><span class="big">${esc(SNAME[trump])}</span></div><div><span class="lbl">Ronda</span><span class="big">${String(g.ronda||1).padStart(2,'0')}/${MAXR}</span></div>${g.phase==='jugar'?`<div><span class="lbl">Baza</span><span class="big">${Math.min(g.nT+1,5)}/5</span></div>`:''}</div>`;
+    h+='<div class="players">'+g.P.map((seat,i)=>{const s=g.st[i],turn=g.turn===i;
+      const sub=g.phase==='declarar'?(s==='?'?(turn?'decidiendo…':'espera'):s==='j'?'juega':'no juega'):(s==='j'?`${g.bazas[i]} baza${g.bazas[i]===1?'':'s'} · ${g.hands[i].length} cartas`:'no juega');
+      return `<div class="pl${turn?' turn':''}${s==='p'?' out':''}">${i===g.dealer?'<span class="d" title="Reparte">D</span>':''}<div class="nm">${esc(nameOf(seat))}</div><div class="sub">${seat===me?'<span class="me">vos · </span>':''}${sub}</div></div>`}).join('')+'</div>';
+    // centro
+    let cen='';
+    if(g.phase==='jugar'&&g.trick.length){cen=g.trick.map(([p,c])=>`<figure>${cardH(c)}<figcaption>${esc(nameOf(g.P[p]))}</figcaption></figure>`).join('')}
+    else if(g.phase==='jugar'&&g.last){cen=g.last.trick.map(([p,c])=>`<figure class="faded${p===g.last.w?' win':''}">${cardH(c)}<figcaption>${esc(nameOf(g.P[p]))}${p===g.last.w?' ✦':''}</figcaption></figure>`).join('')+`<p class="empty" style="flex-basis:100%">Se la llevó ${esc(nameOf(g.P[g.last.w]))}</p>`}
+    else cen=`<p class="empty">${g.phase==='declarar'?`Cada uno dice si juega. Quedan ${g.deck.length} cartas en el mazo.`:'Mesa vacía'}</p>`;
+    h+=`<div class="felt">${cen}</div>`;
+    // mensaje
+    const myTurn=pos>=0&&g.turn===pos,turnName=esc(nameOf(g.P[g.turn]));
+    let msg='';
+    if(g.phase==='declarar')msg=myTurn?(forced(g)?'Estás obligado: juegan al menos 2. Marcá las que cambiás':'Te toca: ¿jugás? Marcá las que cambiás'):`Decide ${turnName}…`;
+    else msg=myTurn?(g.trick.length?'Te toca':'Salís vos'):(pos>=0&&g.st[pos]==='p'?`No jugaste esta mano · tira ${turnName}`:`Tira ${turnName}`);
+    h+=`<p class="msg${myTurn?' mine':''}">${msg}</p>`;
+    // mano
+    if(pos>=0){const hand=g.hands[pos]||[];
+      const lg=g.phase==='jugar'&&myTurn?legal(hand,g.trick,trump):[];
+      h+='<div class="hand">'+hand.map(c=>{
+        if(g.phase==='declarar'&&myTurn){const fixed=pos===g.dealer&&c===g.trump;return `<button type="button" class="card s-${suOf(c)}${sel.has(c)?' sel':''}${fixed?' trump':''}" data-sel="${esc(c)}" ${fixed?'disabled title="El triunfo no se cambia"':''} aria-pressed="${sel.has(c)}" aria-label="${cardLbl(c)}">${cardIn(c)}</button>`}
+        if(g.phase==='jugar'&&myTurn){const ok=lg.includes(c);return `<button type="button" class="card s-${suOf(c)} ${pick===c?'pick':ok?'ok':'off'}" data-play="${esc(c)}" ${ok?'':'disabled'} aria-label="${cardLbl(c)}">${cardIn(c)}</button>`}
+        return cardH(c,(pos===g.dealer&&c===g.trump?'trump ':'')+(g.st[pos]==='p'?'dim':''))}).join('')+'</div>';
+      h+='<div class="acts">';
+      if(g.phase==='declarar'&&myTurn){const max=Math.min(pos===g.dealer?4:3,g.deck.length);
+        h+=`<button type="button" data-act="paso" ${forced(g)||busy?'disabled':''}>No juego</button><button type="button" class="go" data-act="juego" ${sel.size>max||busy?'disabled':''}>${sel.size?`Juego y cambio ${sel.size}`:'Juego servido'}</button></div><p class="note" style="text-align:center">Tocá hasta ${max} cartas para cambiar${pos===g.dealer?' (el triunfo no)':''}.</p><div class="acts">`}
+      if(g.phase==='jugar'&&myTurn&&pick)h+=`<button type="button" class="go" data-act="tirar" ${busy?'disabled':''}>Tirar ${esc(rkOf(pick))}${SUITS[suOf(pick)]}</button>`;
+      if(isOwner)h+=`<button type="button" class="small" data-act="anular">${confirmAnular?'¿Anular la mano? Tocá de nuevo':'Anular mano'}</button>`;h+='</div>';
+    } else h+='<p class="note" style="text-align:center">Estás mirando. Sentate abajo para jugar la próxima mano.</p>';
+  } else {
+    // lobby
+    if(g&&g.result&&Array.isArray(g.result.P)){const R=g.result;
+      h+='<div class="banner"><b>Terminó la mano.</b> '+R.P.map((seat,i)=>`${esc(nameOf(seat))}: ${R.st[i]==='j'?(R.bazas[i]?`${R.bazas[i]} baza${R.bazas[i]===1?'':'s'} (−${R.bazas[i]})`:`mosca (+${t.castigo})`):'no jugó (+1)'}`).join(' · ')+'</div>'}
+    if(C.win!==null){h+=C.win==='tie'?'<div class="banner"><b>¡Empataron!</b> Juéguense un piedra, papel o tijera.</div>':`<div class="banner">🏆 <b>¡${esc(t.players[C.win])} ganó la partida!</b></div>`;
+      h+=`<div class="acts"><button type="button" class="gold" data-act="revancha">Revancha</button></div>`}
+    else{
+      const P=sl;const nd=g&&g.nextDealerSeat!=null?(P.includes(g.nextDealerSeat)?g.nextDealerSeat:P.find(s=>s>g.nextDealerSeat)??P[0]):P[P.length-1];
+      h+=`<div class="felt"><p class="empty">${P.length<2?'Esperando que se sienten al menos 2…':`Ronda ${C.maxR+1} de ${MAXR} · Reparte ${esc(nameOf(nd))}`}</p></div>`;
+      h+=`<div class="acts"><button type="button" class="go" data-act="repartir" ${P.length<2||me<0||busy?'disabled':''}>Repartir</button></div>`;
+      if(me<0)h+='<p class="note" style="text-align:center">Sentate para poder repartir.</p>';
+    }
+  }
+  box.innerHTML=h;
+  // asientos
+  $('seats').innerHTML=t.players.map((p,i)=>{const u=mesa.seats[i];const mine=u&&u===uid;
+    return `<div class="seat"><div><div>${esc(p)}</div><div class="who">${mine?'vos':u?'ocupado':'libre'}</div></div>${mine?`<button type="button" class="small" data-seat="-1">Pararme</button>`:u?'':`<button type="button" class="small go" data-seat="${i}">Soy yo</button>`}</div>`}).join('');
+  $('log').innerHTML=(g&&g.log||[]).slice().reverse().map(l=>`<li>${esc(l)}</li>`).join('')||'<li>Todavía nada.</li>';
+  // aviso de turno
+  const mt=live&&pos>=0&&g.turn===pos;if(mt&&!wasMyTurn){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}wasMyTurn=mt;document.title=mt?'• Te toca · La Mosca':'La Mosca';
+}
+$('mesa').addEventListener('click',e=>{
+  const s=e.target.closest('[data-sel]');if(s){const c=s.dataset.sel;const pos=myPos();const max=Math.min(pos===g.dealer?4:3,g.deck.length);
+    if(sel.has(c))sel.delete(c);else if(sel.size<max)sel.add(c);else toast(`Hasta ${max} cartas`);render();return}
+  const p=e.target.closest('[data-play]');if(p){const c=p.dataset.play;if(pick===c)jugar(c);else{pick=c;render()}return}
+  const a=e.target.closest('[data-act]');if(!a||busy)return;const k=a.dataset.act;
+  if(k==='repartir')repartir();else if(k==='paso')declarar(false);else if(k==='juego')declarar(true);else if(k==='tirar'&&pick)jugar(pick);else if(k==='anular')anular();else if(k==='revancha')nuevaPartida();
+});
+$('seats').addEventListener('click',e=>{const b=e.target.closest('[data-seat]');if(!b)return;const v=+b.dataset.seat;sentarse(v<0?null:v)});
+
+/* ---------- vistas ---------- */
+function route(){const v=location.hash==='#planilla'?'planilla':'mesa';$('v-mesa').hidden=v!=='mesa';$('v-planilla').hidden=v!=='planilla';
+  $('t-mesa').setAttribute('aria-current',v==='mesa'?'page':'false');$('t-planilla').setAttribute('aria-current',v==='planilla'?'page':'false')}
+window.addEventListener('hashchange',route);
+function render(){renderPlanilla();renderMesa()}
+route();render();
+
+(async()=>{
+  if(FB_CONFIG){
+    try{uid=localStorage.getItem('mosca-id');if(!uid){uid='d'+crypto.getRandomValues(new Uint32Array(3)).join('');localStorage.setItem('mosca-id',uid)}}catch(e){uid=uid||'d'+Date.now()}
+    try{const V='10.14.1';const fa=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);const F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+      const fs=F.getFirestore(fa.initializeApp(FB_CONFIG));
+      const packed=p=>p==='mosca/juego';
+      const flat=(o,pre='',out={})=>{for(const k in o){const v=o[k],key=pre?pre+'.'+k:k;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length)flat(v,key,out);else out[key]=v}return out};
+      db={doc:p=>{const ref=F.doc(fs,p);return{
+        set:d=>F.setDoc(ref,packed(p)?{j:JSON.stringify(d)}:d),
+        update:d=>F.updateDoc(ref,packed(p)?{j:JSON.stringify(d)}:flat(d)),
+        onSnapshot:(n,e)=>F.onSnapshot(ref,{includeMetadataChanges:true},s=>{let d=s.exists()?s.data():undefined;if(d&&packed(p)){try{d=JSON.parse(d.j)}catch(x){d=undefined}}
+          n({exists:d!==undefined&&d!==null,data:()=>d,metadata:{fromCache:s.metadata.fromCache}})},e)}}};
+    }catch(e){db=null}
+  }else{
+    try{const u=await claude.use('user');uid=u?await u.id():null;isOwner=u?await u.isOwner():false}catch(e){}
+    try{db=await claude.use('db')}catch(e){db=null}
+  }
+  if(!db){local=true;try{tab=JSON.parse(localStorage.getItem('la-mosca-v2'))}catch(e){}tabReady=true;$('conn').textContent='Sin conexión: la planilla se guarda solo en este celu.';render();return}
+  const timer=setTimeout(()=>{$('conn').textContent='No se puede conectar todavía; lo que ves puede estar viejo.'},10000);
+  const done=()=>{if(tabReady&&mesaReady&&gReady){clearTimeout(timer);$('conn').textContent=uid||FB_CONFIG?'En vivo: todos ven lo mismo al instante.':'En vivo. Entrá con tu cuenta para jugar.'}};
+  const fail=e=>{clearTimeout(timer);$('conn').textContent='Se cortó la conexión. Recargá la página.'};
+  db.doc('mosca/tablero').onSnapshot(s=>{tab=s.exists?s.data():null;if(!s.metadata.fromCache){tabReady=true;tabExists=s.exists}render();done()},fail);
+  db.doc('mosca/mesa').onSnapshot(s=>{const d=s.exists?s.data():null;mesa={seats:d&&d.seats&&typeof d.seats==='object'?d.seats:{},owner:d&&d.owner||null};if(FB_CONFIG)isOwner=!!uid&&mesa.owner===uid;if(!s.metadata.fromCache){mesaReady=true;mesaExists=s.exists}render();done()},fail);
+  db.doc('mosca/juego').onSnapshot(s=>{const d=s.exists?s.data():null;const prevTurn=g&&g.turn;g=d?clone(d):null;if(!s.metadata.fromCache)gReady=true;
+    if(!g||g.phase!=='declarar')sel.clear();if(!g||g.turn!==prevTurn)pick=null;render();done()},fail);
+})();
+}
+</script>
+</body>
+</html>
