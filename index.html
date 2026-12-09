@@ -204,6 +204,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
     <div class="board"><table><thead><tr id="bh"></tr></thead><tbody id="bb"></tbody></table></div>
     <div class="acts" style="margin-top:12px">
       <button id="b-ajustes" type="button">Jugadores y castigo</button>
+      <button id="b-invitar" type="button" class="gold">Invitar</button>
       <button id="b-nueva" type="button" class="warn">Nueva partida</button>
     </div>
     <p class="note">Tocá una celda para anotar la mano. Lo que carga uno lo ven todos al instante. Las manos jugadas en la Mesa se anotan solas.</p>
@@ -363,6 +364,7 @@ $('aj-names').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null
 $('aj-add').onclick=()=>{ajNames.push('Jugador'+(ajNames.length+1));drawAj()};
 $('aj-rm').onclick=()=>{ajNames.pop();drawAj()};
 $('aj-cast').onclick=e=>{const b=e.target.closest('button');if(b){ajCast=+b.dataset.c;drawAj()}};
+$('b-invitar').onclick=()=>invitar();
 $('b-nombres').onclick=()=>$('b-ajustes').click();
 $('aj-x').onclick=()=>$('dlg-aj').close();
 $('aj-ok').onclick=async()=>{const p=ajNames.map((n,i)=>n.trim().slice(0,14)||'Jugador'+(i+1));$('dlg-aj').close();await tabWrite({players:p,castigo:ajCast})};
@@ -373,7 +375,20 @@ async function nuevaPartida(){
   const t=T();if(local){tab={...t,rows:{},partida:t.partida+1};try{localStorage.setItem('la-mosca-v2',JSON.stringify(tab))}catch(e){}render();return}
   if(!tabReady)return toast('Esperá que cargue la planilla');
   try{await db.doc('mosca/tablero').set({...t,rows:{},partida:t.partida+1});tabExists=true;
-    if(g&&g.phase!=='lobby')await putG({...clone(g),phase:'lobby',result:null,log:addLog(g,'Nueva partida.')})}catch(e){toast('No se pudo empezar otra partida')}
+    // todo de cero: mano cortada, lugares libres (el que la crea queda de dueño) y chat vacío
+    await putG({phase:'lobby',result:null,log:['Nueva partida.']});
+    await db.doc('mosca/mesa').set({seats:{},owner:uid||null});mesaExists=true;
+    if(FB_CONFIG)await db.doc('mosca/chat').set({m:{}}).catch(()=>{});
+    sel.clear();pick=null;prePick=null;
+    if(location.hash==='#planilla')location.hash='#mesa';
+    toast('Partida nueva: sentate y tocá Invitar')}catch(e){toast('No se pudo empezar otra partida')}
+}
+/* invitar: compartir el link (WhatsApp, etc.) o copiarlo */
+const LINK=location.origin+location.pathname;
+async function invitar(){
+  const text='Armé una Mosca 🪰, entrá acá:';
+  if(navigator.share){try{await navigator.share({title:'La Mosca',text,url:LINK});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+LINK);toast('Link copiado: pegalo en el grupo')}catch(e){toast(LINK)}
 }
 /* planilla vieja de este celu */
 function oldLocal(){try{const d=JSON.parse(localStorage.getItem('la-mosca-6'));return d&&Object.keys(d).length?d:null}catch(e){return null}}
@@ -524,6 +539,7 @@ function renderMesa(){
       const P=sl;const nd=g&&g.nextDealerSeat!=null?(P.includes(g.nextDealerSeat)?g.nextDealerSeat:P.find(s=>s>g.nextDealerSeat)??P[0]):P[P.length-1];
       h+=`<div class="felt"><p class="empty">${P.length<2?'Esperando que se sienten al menos 2…':`Ronda ${C.maxR+1} de ${MAXR} · Reparte ${esc(nameOf(nd))}`}</p></div>`;
       h+=`<div class="acts"><button type="button" class="go" data-act="repartir" ${P.length<2||me<0||busy?'disabled':''}>Repartir</button></div>`;
+      h+=`<div class="acts" style="margin-top:8px"><button type="button" class="gold small" data-act="invitar">📲 Invitar</button></div>`;
       if(me<0)h+='<p class="note" style="text-align:center">Sentate para poder repartir.</p>';
     }
   }
@@ -541,7 +557,7 @@ $('mesa').addEventListener('click',e=>{
   const pr=e.target.closest('[data-pre]');if(pr){const c=pr.dataset.pre;prePick=prePick===c?null:c;render();return}
   const p=e.target.closest('[data-play]');if(p){const c=p.dataset.play;if(pick===c)jugar(c);else{pick=c;render()}return}
   const a=e.target.closest('[data-act]');if(!a||busy)return;const k=a.dataset.act;
-  if(k==='repartir')repartir();else if(k==='paso')declarar(false);else if(k==='juego')declarar(true);else if(k==='tirar'&&pick)jugar(pick);else if(k==='anular')anular();else if(k==='revancha')nuevaPartida();else if(k==='ultima')verUltima();
+  if(k==='repartir')repartir();else if(k==='paso')declarar(false);else if(k==='juego')declarar(true);else if(k==='tirar'&&pick)jugar(pick);else if(k==='anular')anular();else if(k==='revancha')nuevaPartida();else if(k==='ultima')verUltima();else if(k==='invitar')invitar();
 });
 $('seats').addEventListener('click',e=>{const b=e.target.closest('[data-seat]');if(!b)return;const v=+b.dataset.seat;sentarse(v<0?null:v)});
 
@@ -599,7 +615,7 @@ async function sendChat(txt){
 }
 function onChat(m){
   const fresh=[];for(const k in m)if(!(chatKnown&&chatKnown.has(k))&&chatKnown)fresh.push(k);
-  chatKnown=new Set(Object.keys(m));chat=m;const now=Date.now();
+  chatKnown=new Set(Object.keys(m));chat=m;const now=Date.now();if(!Object.keys(m).length)unread=0;
   let other=false;fresh.forEach(k=>{bubAt[k]=now;if(!(m[k]&&m[k].u===uid)){other=true;if($('chat').hidden)unread++}});
   if(other)sfx.chat();if(fresh.length)setTimeout(render,5200);
   renderChat();render();
