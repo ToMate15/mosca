@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Solo los tres documentos del juego; todo lo demás queda cerrado.
     match /mosca/{doc} {
-      allow read, write: if doc in ['tablero', 'mesa', 'juego'];
+      allow read, write: if doc in ['tablero', 'mesa', 'juego', 'chat'];
     }
   }
 }
