@@ -129,6 +129,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
     <h2>¿Quién sos?</h2>
     <p class="note">Elegí tu lugar para jugar desde este celu. Si no te sentás, mirás la mesa.</p>
     <div id="seats" class="seats"></div>
+    <div class="acts" style="margin-top:10px"><button type="button" id="b-nombres" class="small">Editar nombres</button></div>
     <details><summary>Lo que pasó</summary><ol id="log" class="log"></ol></details>
     <details><summary>Reglas de la casa</summary>
       <ul class="log">
@@ -260,6 +261,7 @@ $('aj-names').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null
 $('aj-add').onclick=()=>{ajNames.push('Jugador'+(ajNames.length+1));drawAj()};
 $('aj-rm').onclick=()=>{ajNames.pop();drawAj()};
 $('aj-cast').onclick=e=>{const b=e.target.closest('button');if(b){ajCast=+b.dataset.c;drawAj()}};
+$('b-nombres').onclick=()=>$('b-ajustes').click();
 $('aj-x').onclick=()=>$('dlg-aj').close();
 $('aj-ok').onclick=async()=>{const p=ajNames.map((n,i)=>n.trim().slice(0,14)||'Jugador'+(i+1));$('dlg-aj').close();await tabWrite({players:p,castigo:ajCast})};
 let nuevaArm=false;
