@@ -46,14 +46,14 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .strip .tr{display:flex;align-items:center;gap:8px}
 .strip .sp{margin-left:auto}
 .tbl{position:relative;height:clamp(300px,54vh,480px);margin:4px 0;border-radius:50%/40%;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.07),rgba(0,0,0,.2) 78%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 40px rgba(0,0,0,.35)}
-.op{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:92px;z-index:2}
+.op{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:112px;z-index:2}
 .op .backs{display:flex;height:26px}
 .back{background-color:#a8322a;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.2) 0 2px,transparent 2px 6px);border:1.5px solid #f4f1ea}
 :root[data-dorso=azul] .back{background-color:#284f96}
 :root[data-dorso=negro] .back{background-color:#202328;background-image:repeating-linear-gradient(45deg,rgba(240,192,90,.35) 0 1.5px,transparent 1.5px 6px)}
 .op .back{width:18px;height:26px;border-radius:3px;margin-left:-11px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .op .back:first-child{margin-left:0}
-.tag{display:inline-flex;align-items:center;gap:6px;max-width:92px;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:5px;max-width:112px;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px;white-space:nowrap}
 .tag .n{overflow:hidden;text-overflow:ellipsis}
 .op.turn .tag{border-color:var(--green);box-shadow:0 0 0 2px rgba(63,213,129,.45),0 0 14px rgba(63,213,129,.5);color:#fff}
 .op.out{opacity:.38}
@@ -98,6 +98,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .tante b{font:15px DotGothic16,monospace;color:var(--gold);font-weight:400;margin-left:3px}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .acts button{flex:1 1 140px;max-width:260px}
+.callbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.callbar .who{font-size:13px;color:var(--mute)}
+.callbar .live{color:var(--green);font-weight:700;font-size:14px}
 /* chat */
 .sheet{position:fixed;right:0;bottom:0;width:min(380px,100vw);height:min(70vh,520px);background:#10161a;border:1px solid var(--line);border-radius:16px 16px 0 0;z-index:8;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
 .sh-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
@@ -173,6 +176,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border
     <button type="button" id="b-set" class="ic" aria-label="Ajustes">⚙️</button>
   </claude-header>
   <div id="conn" class="note">Conectando…</div>
+  <div id="callbar" class="callbar" hidden></div>
 
   <section id="v-mesa">
     <div id="mesa"></div>
@@ -452,7 +456,7 @@ async function sentarse(seat){
 }
 
 // lugares alrededor de la mesa (x%,y%); el 0 es abajo (vos)
-const SLOTS={1:[[50,90]],2:[[50,90],[50,14]],3:[[50,90],[14,36],[86,36]],4:[[50,90],[13,52],[50,14],[87,52]],5:[[50,90],[12,58],[25,17],[75,17],[88,58]],6:[[50,90],[12,66],[13,28],[50,13],[87,28],[88,66]]};
+const SLOTS={1:[[50,90]],2:[[50,90],[50,14]],3:[[50,90],[14,36],[86,36]],4:[[50,90],[13,52],[50,14],[87,52]],5:[[50,90],[12,58],[25,17],[75,17],[88,58]],6:[[50,90],[12,66],[13,28],[50,13],[87,28],[88,66]],7:[[50,90],[12,70],[12,36],[30,13],[70,13],[88,36],[88,70]]};
 function bubble(seat){const now=Date.now();let best=null;for(const k in chat){const m=chat[k];if(m&&m.s===seat&&bubAt[k]&&now-bubAt[k]<5000&&(!best||bubAt[k]>bubAt[best]))best=k}
   return best?`<div class="bub">${esc(chat[best].t)}</div>`:''}
 function renderMesa(){
@@ -463,8 +467,9 @@ function renderMesa(){
   const live=g&&g.phase!=='lobby'&&Array.isArray(g.P);
   let h='';
   if(live){
-    const n=g.P.length,trump=suOf(g.trump),base=pos>=0?pos:0;
-    const slot=i=>(SLOTS[n]||SLOTS[6])[(i-base+n)%n];
+    const n=g.P.length,trump=suOf(g.trump),spec=pos<0;
+    // si mirás, el lugar de abajo queda libre (no sos nadie)
+    const slot=i=>spec?SLOTS[n+1][i+1]:(SLOTS[n]||SLOTS[6])[(i-pos+n)%n];
     h+=`<div class="strip"><span class="tr">${cardH(g.trump,'mini')}<span>Triunfo<span class="big">${SUITS[trump]}</span></span></span><span>Ronda<span class="big">${String(g.ronda||1).padStart(2,'0')}/${MAXR}</span></span>${g.phase==='jugar'?`<span>Baza<span class="big">${Math.min(g.nT+1,5)}/5</span></span>`:''}<span class="sp">${g.last?'<button type="button" class="small" data-act="ultima">Última baza</button>':''}</span></div>`;
     // mesa: cada jugador en su lugar
     let tb='<div class="tbl">';
@@ -472,11 +477,12 @@ function renderMesa(){
       const nb=isMe||s==='p'?0:Math.min((g.hands[i]||[]).length,5);
       tb+=`<div class="op${g.turn===i?' turn':''}${s==='p'?' out':''}${isMe?' mine':''}" style="left:${x}%;top:${y}%">`+
         (isMe?'':`<div class="backs">${'<span class="back"></span>'.repeat(nb)}</div>`)+
-        `<div class="tag">${i===g.dealer?'<span class="d" title="Reparte">D</span>':''}<span class="n">${esc(nameOf(seat))}</span></div>`+
+        `<div class="tag">${i===g.dealer?'<span class="d" title="Reparte">D</span>':''}<span class="n">${esc(nameOf(seat))}</span>${inCall(seat)?'<span title="En la llamada" aria-label="en la llamada">🎙</span>':''}</div>`+
         `<div class="piles" aria-label="${g.bazas[i]||0} bazas">${'<i></i>'.repeat(g.bazas[i]||0)}</div>${bubble(seat)}</div>`});
     // centro: la baza
     const at=([x,y])=>[50+(x-50)*.34,47+(y-47)*.36];
     const rot=c=>((c.charCodeAt(0)*7+c.charCodeAt(c.length-1)*3)%17)-8;
+    if(spec)tb+='<div class="op" style="left:50%;top:90%"><div class="tag" style="color:var(--mute)">👀 Mirando</div></div>';
     tb+='<div class="center">';
     if(g.phase==='jugar'&&g.trick.length)tb+=g.trick.map(([p,c],k)=>{const [x,y]=at(slot(p));return cardH(c,'',`left:${x}%;top:${y}%;--r:${rot(c)}deg;z-index:${k+1}`)}).join('');
     else if(g.phase==='jugar'&&g.last)tb+=g.last.trick.map(([p,c],k)=>{const [x,y]=at(slot(p));return cardH(c,p===g.last.w?'win':'faded',`left:${x}%;top:${y}%;--r:${rot(c)}deg;z-index:${k+1}`)}).join('')+`<p class="ctext low">Se la llevó ${esc(nameOf(g.P[g.last.w]))}</p>`;
@@ -599,6 +605,64 @@ function onChat(m){
   renderChat();render();
 }
 
+/* ---------- llamada en vivo (audio entre celus, sin servidor) ---------- */
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+let call={peers:{},sig:{}},callOff=false,me=null,stream=null,muted=false,hb=null;const pcs={},answered={},auds={};
+const alive=()=>{const now=Date.now(),o={};for(const k in call.peers){const p=call.peers[k];if(p&&p.ts&&now-p.ts<35000)o[k]=p}return o};
+const inCall=seat=>Object.values(alive()).some(p=>p.s===seat);
+const pairKey=(a,b)=>a<b?a+'_'+b:b+'_'+a;
+function waitIce(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+function mkPc(q){
+  const pc=new RTCPeerConnection(ICE);stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{let a=auds[q];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);auds[q]=a}a.srcObject=e.streams[0];a.play().catch(()=>{})};
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){drop(q);if(me&&me<q)setTimeout(syncCall,1500)}renderCall()};
+  pcs[q]=pc;return pc}
+function drop(q){try{pcs[q]&&pcs[q].close()}catch(e){}delete pcs[q];delete answered[q];if(auds[q]){auds[q].srcObject=null;auds[q].remove();delete auds[q]}}
+const callRef=()=>db.doc('mosca/llamada');
+async function syncCall(){
+  if(!me||!stream)return;const A=alive();
+  for(const q in pcs)if(!A[q])drop(q);
+  for(const q in A){if(q===me)continue;const k=pairKey(me,q),sg=call.sig[k]||{};
+    if(me<q){ // yo ofrezco
+      if(!pcs[q]){const pc=mkPc(q);try{await pc.setLocalDescription(await pc.createOffer());await waitIce(pc);
+          await callRef().merge({sig:{[k]:{o:pc.localDescription.sdp,ot:Date.now(),a:'',at:0}}})}catch(e){drop(q)}}
+      else{const pc=pcs[q];if(pc.signalingState==='have-local-offer'&&sg.a){try{await pc.setRemoteDescription({type:'answer',sdp:sg.a})}catch(e){}}}
+    }else{ // yo respondo
+      if(sg.o&&answered[q]!==sg.ot){if(pcs[q])drop(q);answered[q]=sg.ot;const pc=mkPc(q);
+        try{await pc.setRemoteDescription({type:'offer',sdp:sg.o});await pc.setLocalDescription(await pc.createAnswer());await waitIce(pc);
+          await callRef().merge({sig:{[k]:{a:pc.localDescription.sdp,at:Date.now()}}})}catch(e){drop(q)}}
+    }}
+  renderCall()
+}
+async function joinCall(){
+  if(!db||!FB_CONFIG||callOff)return toast('La llamada no está disponible');
+  if(!navigator.mediaDevices||!window.RTCPeerConnection)return toast('Este navegador no permite llamadas');
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){return toast('Sin permiso para el micrófono: habilitalo en el navegador')}
+  me='p'+crypto.getRandomValues(new Uint32Array(2)).join('');muted=false;
+  const s=mySeat(),beat=()=>callRef().merge({peers:{[me]:{s,n:s>=0?nameOf(s):'Mirón',ts:Date.now()}}}).catch(()=>{});
+  // limpieza: si hay mucha basura de llamadas viejas, dejo solo lo vivo
+  try{const A=alive();if(Object.keys(call.peers).length>12){const sig={};for(const k in call.sig){const [a,b]=k.split('_');if(A[a]&&A[b])sig[k]=call.sig[k]}await callRef().set({peers:A,sig})}}catch(e){}
+  await beat();hb=setInterval(beat,10000);renderCall();syncCall();
+}
+async function leaveCall(){
+  clearInterval(hb);hb=null;const old=me;me=null;for(const q in pcs)drop(q);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  if(old)try{await callRef().merge({peers:{[old]:{ts:0}}})}catch(e){}
+  renderCall();render()
+}
+function toggleMute(){if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(t=>t.enabled=!muted);renderCall()}
+window.addEventListener('pagehide',()=>{if(me){try{callRef().merge({peers:{[me]:{ts:0}}})}catch(e){}}});
+function renderCall(){
+  const bar=$('callbar');if(local||!FB_CONFIG){bar.hidden=true;return}bar.hidden=false;
+  const A=alive(),names=Object.entries(A).filter(([k])=>k!==me).map(([k,p])=>p.n||'Mirón');
+  const ok=Object.values(pcs).filter(pc=>pc.connectionState==='connected').length;
+  if(callOff){bar.innerHTML='<span class="who">La llamada todavía no está habilitada en Firebase (faltan las reglas).</span>';return}
+  if(!me){bar.innerHTML=`<button type="button" class="go small" data-call="in">🎙 Unirse a la llamada</button><span class="who">${names.length?`En la llamada: ${names.map(esc).join(', ')}`:'Nadie en la llamada'}</span>`;return}
+  bar.innerHTML=`<span class="live">● En la llamada</span><button type="button" class="small" data-call="mute" aria-pressed="${muted}">${muted?'🔇 Mic apagado':'🎙 Mic prendido'}</button><button type="button" class="small warn" data-call="out">Salir</button><span class="who">${names.length?`Con ${names.map(esc).join(', ')}${ok<names.length?' · conectando…':''}`:'Esperando que entre alguien…'}</span>`;
+}
+$('callbar').addEventListener('click',e=>{const b=e.target.closest('[data-call]');if(!b)return;const k=b.dataset.call;if(k==='in')joinCall();else if(k==='out')leaveCall();else if(k==='mute')toggleMute()});
+
 /* ---------- vistas ---------- */
 function route(){const v=location.hash==='#planilla'?'planilla':'mesa';$('v-mesa').hidden=v!=='mesa';$('v-planilla').hidden=v!=='planilla';
   $('t-mesa').setAttribute('aria-current',v==='mesa'?'page':'false');$('t-planilla').setAttribute('aria-current',v==='planilla'?'page':'false')}
@@ -634,6 +698,8 @@ route();render();
     if(gReady&&played(g)>pp&&pp>=0)sfx.card();{const mp=myPos();if(prePick&&(!g||g.phase!=='jugar'||mp<0||!(g.hands[mp]||[]).includes(prePick)))prePick=null}
     if(!g||g.phase!=='declarar')sel.clear();if(!g||g.turn!==prevTurn)pick=null;render();done()},fail);
   if(FB_CONFIG)db.doc('mosca/chat').onSnapshot(s=>{const d=s.exists?s.data():null;chatOff=false;onChat(d&&d.m&&typeof d.m==='object'?d.m:{})},e=>{chatOff=true;renderChat()});else $('b-chat').hidden=true;
+  if(FB_CONFIG)db.doc('mosca/llamada').onSnapshot(s=>{const d=s.exists?s.data():null;callOff=false;call={peers:d&&d.peers||{},sig:d&&d.sig||{}};syncCall();renderCall();render()},e=>{callOff=true;renderCall()});
+  renderCall();
 })();
 }
 </script>
